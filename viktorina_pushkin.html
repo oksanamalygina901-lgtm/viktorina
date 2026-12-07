@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Викторина по сказкам А.С. Пушкина</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: linear-gradient(160deg,#0b2a5b 0%,#1a4a8a 45%,#2a6ab5 100%);
+    min-height:100vh; color:#fff; padding:24px 14px 60px;
+  }
+  .wrap { max-width:640px; margin:0 auto; }
+  .card {
+    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.25);
+    border-radius:18px; padding:26px 24px; backdrop-filter:blur(4px);
+    box-shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  h1 { text-align:center; font-size:clamp(22px,5vw,32px); margin-bottom:6px; color:#ffe08a;
+       text-shadow:0 2px 6px rgba(0,0,0,.4); }
+  .subtitle { text-align:center; font-style:italic; opacity:.9; margin-bottom:22px; font-size:15px; }
+  .progress { height:8px; background:rgba(255,255,255,.2); border-radius:6px; margin-bottom:8px; overflow:hidden; }
+  .progress .bar { height:100%; width:0%; background:linear-gradient(90deg,#ffd54f,#ff8a65); transition:width .3s; }
+  .counter { font-size:13px; opacity:.85; text-align:right; margin-bottom:14px; }
+  .question { font-size:clamp(17px,4vw,21px); line-height:1.4; margin-bottom:18px; }
+  .answers { display:flex; flex-direction:column; gap:10px; }
+  .btn {
+    text-align:left; padding:13px 16px; font-size:16px; font-family:inherit;
+    border-radius:12px; border:1px solid rgba(255,255,255,.4);
+    background:rgba(255,255,255,.12); color:#fff; cursor:pointer; transition:all .2s;
+  }
+  .btn:hover { background:rgba(255,255,255,.22); transform:translateX(3px); }
+  .btn.correct { background:#2e7d32; border-color:#66bb6a; }
+  .btn.wrong { background:#b71c1c; border-color:#e57373; }
+  .btn:disabled { cursor:default; opacity:.9; }
+  .feedback { margin-top:14px; font-size:15px; min-height:22px; }
+  .feedback.ok { color:#a5ff9e; }
+  .feedback.no { color:#ff9e9e; }
+  .next {
+    display:block; margin:20px auto 0; padding:12px 34px; font-size:17px; font-family:inherit;
+    border:none; border-radius:26px; cursor:pointer;
+    background:linear-gradient(90deg,#ffd54f,#ffb74d); color:#4a2c00; font-weight:bold;
+    box-shadow:0 4px 12px rgba(0,0,0,.3); transition:transform .2s;
+  }
+  .next:hover { transform:scale(1.05); }
+  .hidden { display:none; }
+  .start-info { text-align:center; line-height:1.6; font-size:16px; margin-bottom:22px; }
+  .rules { text-align:left; font-size:15px; margin:16px auto; max-width:460px; line-height:1.7; }
+  .rules li { margin-left:18px; margin-bottom:6px; }
+  .result-emoji { font-size:56px; text-align:center; margin-bottom:10px; }
+  .score-big { text-align:center; font-size:34px; font-weight:bold; color:#ffe08a; margin:10px 0; }
+  .verdict { text-align:center; font-size:18px; line-height:1.5; margin-bottom:18px; }
+  .footer { text-align:center; margin-top:22px; font-size:13px; opacity:.75; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>★ Викторина ★</h1>
+  <div class="subtitle">по сказкам А.С. Пушкина</div>
+
+  <div class="card" id="startCard">
+    <div class="start-info">🐢 «Что за прелесть эти сказки!» 🐟</div>
+    <ul class="rules">
+      <li>Всего <b>15 вопросов</b> — по одному за раз.</li>
+      <li>Выбирайте ответ — сразу увидите, верный ли он.</li>
+      <li>За каждый правильный ответ — 1 балл.</li>
+      <li>В конце — ваш результат и звание знатока!</li>
+    </ul>
+    <button class="next" onclick="startQuiz()">Начать викторину</button>
+  </div>
+
+  <div class="card hidden" id="quizCard">
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="counter" id="counter"></div>
+    <div class="question" id="question"></div>
+    <div class="answers" id="answers"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next hidden" id="nextBtn" onclick="nextQuestion()">Далее →</button>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="result-emoji" id="resEmoji"></div>
+    <div class="score-big" id="resScore"></div>
+    <div class="verdict" id="resVerdict"></div>
+    <button class="next" onclick="location.reload()">Пройти ещё раз</button>
+  </div>
+
+  <div class="footer">Сказки А.С. Пушкина — навсегда ✨</div>
+</div>
+
+<script>
+const QUESTIONS = [{"q": "Сколько раз старик закидывал невод, пока не поймал золотую рыбку?", "answers": ["Один раз", "Два раза", "Три раза", "Семь раз"], "correct": 2}, {"q": "Что попросила старуха у золотой рыбки в первый раз?", "answers": ["Новое корыто", "Избу", "Быть царицей", "Новое платье"], "correct": 0}, {"q": "Чем поп рассчитался с Балдой за работу?", "answers": ["Деньгами", "Тремя щелчками", "Обедом", "Лошадью"], "correct": 1}, {"q": "Для чего царю Дадону подарили золотого петушка?", "answers": ["Чтобы пел песни", "Чтобы предупреждал об опасности", "Чтобы нес яйца", "Чтобы охранял дворец"], "correct": 1}, {"q": "Что делает кот учёный на неведомых дорожках?", "answers": ["Считает звёзды", "Ловит мышей", "Заводит песнь и говорит сказку", "Стережёт золото"], "correct": 2}, {"q": "«Ветер по морю гуляет и кораблик подгоняет…» — из какой сказки эти строки?", "answers": ["О рыбаке и рыбке", "О мёртвой царевне", "О царе Салтане", "О попе и работнике его Балде"], "correct": 2}, {"q": "«Свет мой, зеркальце! скажи да всю правду доложи…» — кто говорит эти слова?", "answers": ["Царица-мачеха", "Царевна", "Королевич Елисей", "Чернавка"], "correct": 0}, {"q": "«Жил старик со своею старухой у самого синего моря…» — какая это сказка?", "answers": ["О царе Салтане", "О рыбаке и рыбке", "О золотом петушке", "О мёртвой царевне"], "correct": 1}, {"q": "«Град на острове стоит с златоглавыми церквями…» — о каком граде речь?", "answers": ["Ограде царя Дадона", "О Москве", "Об острове Буяне", "О граде на острове Буяне"], "correct": 3}, {"q": "В кого превращался князь Гвидон, чтобы летать на корабль?", "answers": ["В орла", "В комара, муху и шмеля", "В сокола", "В ворона"], "correct": 1}, {"q": "Что делает чудо-белка в «Сказке о царе Салтане»?", "answers": ["Поёт песни", "Грызёт орехи — в скорлупках изумруды, в ядрах — жемчуг", "Плетёт сети", "Считает волны"], "correct": 1}, {"q": "Сколько богатырей охраняли царевну в «Сказке о мёртвой царевне»?", "answers": ["Три", "Пять", "Семь", "Девять"], "correct": 2}, {"q": "В каком порядке росли желания старухи?", "answers": ["Изба → царица → корыто → вельможа", "Корыто → изба → вельможа → царица → владычица морская", "Корыто → царица → изба → вельможа", "Изба → вельможа → корыто → царица"], "correct": 1}, {"q": "Чем закончилась «Сказка о рыбаке и рыбке»?", "answers": ["Старики зажили богато", "Старуха стала владычицей морской", "Старик со старухой остались у разбитого корыта", "Рыбка подарила старикам остров"], "correct": 2}, {"q": "Кто назвался царицей Шамаханской?", "answers": ["Дочь Дадона", "Гостья из загадочного края", "Дочь звездочёта", "Царевна-лебедь"], "correct": 1}];
+let current = 0, score = 0, answered = false;
+
+function startQuiz() {
+  document.getElementById('startCard').classList.add('hidden');
+  document.getElementById('quizCard').classList.remove('hidden');
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  const q = QUESTIONS[current];
+  document.getElementById('bar').style.width = (current / QUESTIONS.length * 100) + '%';
+  document.getElementById('counter').textContent = 'Вопрос ' + (current+1) + ' из ' + QUESTIONS.length;
+  document.getElementById('question').textContent = q.q;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtn').classList.add('hidden');
+  const box = document.getElementById('answers');
+  box.innerHTML = '';
+  q.answers.forEach((a, i) => {
+    const b = document.createElement('button');
+    b.className = 'btn'; b.textContent = a;
+    b.onclick = () => checkAnswer(i, b);
+    box.appendChild(b);
+  });
+}
+
+function checkAnswer(i, btn) {
+  if (answered) return;
+  answered = true;
+  const q = QUESTIONS[current];
+  const buttons = document.querySelectorAll('#answers .btn');
+  buttons.forEach((b, idx) => {
+    b.disabled = true;
+    if (idx === q.correct) b.classList.add('correct');
+  });
+  const fb = document.getElementById('feedback');
+  if (i === q.correct) {
+    score++;
+    fb.textContent = '✔ Верно! Молодец!';
+    fb.classList.add('ok');
+  } else {
+    btn.classList.add('wrong');
+    fb.textContent = '✘ Не верно. Правильный ответ: ' + q.answers[q.correct];
+    fb.classList.add('no');
+  }
+  document.getElementById('nextBtn').classList.remove('hidden');
+  document.getElementById('nextBtn').textContent =
+    (current === QUESTIONS.length - 1) ? 'Узнать результат →' : 'Далее →';
+}
+
+function nextQuestion() {
+  current++;
+  if (current < QUESTIONS.length) showQuestion();
+  else showResult();
+}
+
+function showResult() {
+  document.getElementById('quizCard').classList.add('hidden');
+  document.getElementById('resultCard').classList.remove('hidden');
+  const pct = score / QUESTIONS.length;
+  document.getElementById('resScore').textContent = score + ' из ' + QUESTIONS.length;
+  let emoji, verdict;
+  if (pct >= 0.9) { emoji='🏆'; verdict='Великолепно! Вы — настоящий знаток сказок Пушкина!'; }
+  else if (pct >= 0.7) { emoji='🥇'; verdict='Отличный результат! Пушкин вами гордится!'; }
+  else if (pct >= 0.5) { emoji='📖'; verdict='Неплохо! Перечитайте любимые сказки — и вперед!'; }
+  else { emoji='🐟'; verdict='Золотая рыбка ждёт вас ещё раз! Прочитайте сказки и попробуйте снова.'; }
+  document.getElementById('resEmoji').textContent = emoji;
+  document.getElementById('resVerdict').textContent = verdict;
+}
+</script>
+</body>
+</html>
